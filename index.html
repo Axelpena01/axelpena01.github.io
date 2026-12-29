@@ -1,20 +1,57 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><title>Mis Finanzas</title>
-<style>body{margin:0;background:#0f1117;color:#a3aec4;font:17px 'Segoe UI',Arial,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:20px;box-sizing:border-box}a{color:#9cc2ff}</style>
-</head><body><div id="m">Cargando Mis Finanzas…</div>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#17248f"><title>Mis Finanzas</title>
+<link rel="manifest" href="/manifest.json" data-app>
+<link rel="icon" type="image/png" href="/icono-192.png" data-app>
+<link rel="apple-touch-icon" href="/icono-180.png" data-app>
+<meta name="mobile-web-app-capable" content="yes" data-app>
+<meta name="apple-mobile-web-app-capable" content="yes" data-app>
+<meta name="apple-mobile-web-app-title" content="Mis Finanzas" data-app>
+<meta name="apple-mobile-web-app-status-bar-style" content="default" data-app>
+<style>
+body{margin:0;background:linear-gradient(155deg,#17248f,#3a42d6 62%,#6369f4) fixed #17248f;color:#fff;font:17px/1.45 system-ui,'Segoe UI',Arial,sans-serif;display:grid;place-items:center;min-height:100vh;min-height:100dvh;text-align:center;padding:24px;box-sizing:border-box}
+main{max-width:320px}img{display:block;margin:0 auto 20px;border-radius:22px;box-shadow:0 0 0 1px #ffffff40}
+h1{font-size:22px;line-height:1.25;margin:0 0 6px}p{margin:0;color:#e3e5ff}
+button{margin-top:22px;min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#fff;color:#262ba6;font:inherit;font-weight:600;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}[hidden]{display:none}
+</style>
+</head><body><main>
+<img src="/icono-180.png" width="88" height="88" alt="">
+<div role="status"><h1 id="t">Mis Finanzas</h1><p id="m">Cargando…</p></div>
+<button id="b" type="button" hidden>Volver a intentar</button>
+</main>
 <script>
 /* Cargador: trae la pantalla desde Apps Script. Este archivo es público: aquí no van datos, claves ni tokens. */
+(function () { /* aislado: la pantalla que llega usa los mismos nombres */
 var U = "https://script.google.com/macros/s/AKfycbwZRdO2xdlfyDEdHeWoJ4clUCrw7stdCjwSS9Tp1WQKYkpeF0xHRzGh1frIdJq-D-T0/exec";
+/* Icono y pantalla completa: hay que pasarlos a la pantalla que llega, porque reemplaza a esta. */
+var APP = [].map.call(document.querySelectorAll("[data-app]"), function (x) { return x.outerHTML; }).join("");
+var $ = function (i) { return document.getElementById(i); }, listo = false;
+function aviso(t, m, falla) { $("t").textContent = t; $("m").textContent = m; $("b").hidden = !falla; }
+function fallo() {
+  if (navigator.onLine === false) aviso("Sin internet", "Conéctate a wifi o a tus datos. La app abrirá sola cuando vuelva la conexión.", true);
+  else aviso("No se pudo cargar", "Revisa la conexión y vuelve a intentar.", true);
+}
 function cargar(n) {
+  if (!n) { if (listo) return; listo = true; aviso("Mis Finanzas", "Cargando…"); }
   fetch(U + "?pagina=1&t=" + Date.now(), { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw 0; return r.text(); })
-    .then(function (h) { if (!/<html/i.test(h)) throw 0; document.open(); document.write(h); document.close(); })
+    .then(function (h) {
+      if (!/<html/i.test(h)) throw 0;
+      removeEventListener("online", reintentar);
+      h = h.replace(/<head>/i, function (x) { return x + APP; });
+      document.open(); document.write(h); document.close();
+    })
     .catch(function () {
-      if (n < 2) { setTimeout(function () { cargar(n + 1); }, 1500); return; }
-      document.getElementById("m").innerHTML = 'No se pudo cargar. Revisa la conexión y <a href="">vuelve a intentar</a>.';
+      if (n < 2 && navigator.onLine !== false) { setTimeout(function () { cargar(n + 1); }, 1500); return; }
+      listo = false; fallo();
     });
 }
+function reintentar() { cargar(0); }
+$("b").onclick = reintentar;
+addEventListener("online", reintentar);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});
 cargar(0);
+})();
 </script></body></html>
